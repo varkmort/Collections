@@ -1,4 +1,4 @@
-﻿#include <iostream>
+#include <iostream>
 
 #include <vector>
 #include <array>
@@ -11,6 +11,11 @@
 #include <set>
 #include <map>
 
+//============
+#include <unordered_set>
+#include <unordered_map>
+
+#include <type_traits>//мощная библиоткека определения свойств типов данных
 
 // утилиты для упрощения задачи
 #include <chrono>
@@ -353,7 +358,7 @@ int Example2() {
     return 0;
 }
 
-int main() {
+int Example3() {
     const int length = 10'100'000;
     std::vector<int> base_coll;
     base_coll.reserve(length);
@@ -448,5 +453,96 @@ int main() {
     // САМОЕ ПЛОХОЕ ЧТО МОЖНО СДЕЛАТЬ С SET И MAP КОЛЛЕКЦИЯМИ
 
 
+    return 0;
+}
+
+class Number
+{
+public:
+    //без конструктора и деструктора по умолчанию std::array нас не примет
+    Number() = default;
+    ~Number() = default;
+
+    Number(int num):num_(num){}
+
+
+    // для вектора становится кретично иметь в доступе конструктор и присваивание копированием
+    /*Number(const Number &) = delete;
+    Number &operator=(const Number &) = delete;*/
+
+    void SetNum(int num) { num_ = num; }
+
+    int GetNum() const { return num_; }
+
+    bool operator<(const Number &rso)const { return num_<rso.num_; }
+
+    //unsigned int hash() { return 0; }
+
+    friend bool operator==(const Number &lso, const Number &rso) { return lso.num_ == rso.num_; }
+
+private:
+    int num_;
+};
+
+//для коллекций "простых"(array, vector, deque, list)
+// нам нужно конструкитор по умолчанию, деструктор, конструктор и оператор копирования
+
+// для set требуется выполнять всё для "простых" и иметь поератор <
+
+// так как map хранит пару key+value то для key дей ствуют правила set элементов
+// а для value правила "простых" коллекций
+
+namespace std
+{
+    template<>
+    struct hash<Number>
+    {
+        size_t operator()(const Number &obj)const
+        {
+            return hash<int>()(obj.GetNum());
+        }
+    };
+}
+
+
+int main()
+{
+    std::array<Number, 3> arr1{ Number(3),Number(6),Number(9) };
+    //for (size_t i = 0; i < arr1.size(); i++)
+    //{
+    //    arr1[i] = i + 1;
+    //}
+    for (auto &i : arr1)
+    {
+        std::cout << i.GetNum() << '\n';
+    }
+
+    // так как вектор живёт в куче то ему нужно скопировать данные
+    std::vector<Number> arr2{ Number(3),Number(6),Number(9) };
+    for (auto &i : arr2)
+    {
+        std::cout << i.GetNum() << '\n';
+    }
+
+    std::set<Number> arr3;
+    arr3.insert(Number(10));
+    arr3.insert(Number(5));
+    arr3.insert(Number(1));
+
+    for (auto &i : arr3)
+    {
+        std::cout << i.GetNum() << '\n';
+    }
+
+    std::unordered_set<Number> arr4;
+    arr4.insert(81);
+    arr4.insert(90);
+    arr4.insert(2);
+
+
+    for (auto &i : arr4)
+    {
+        std::cout << i.GetNum() << '\n';
+    }
     return 0;
 }
